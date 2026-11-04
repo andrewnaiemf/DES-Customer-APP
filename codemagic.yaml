@@ -1,8 +1,11 @@
 # DES Customer App — iOS DEV (TestFlight + IPA)
 # workflowId: ios-dev
 #
-# Requires Codemagic Team → Integrations → App Store Connect API key
-# named exactly: des_asc_api
+# Requires:
+#   Team → Integrations → App Store Connect API key named: des_asc_api
+#   App/workflow env var CERTIFICATE_PRIVATE_KEY (PEM of the iOS distribution
+#   certificate private key). Do not use ios_signing.bundle_identifier here —
+#   that only fetches profiles already uploaded under Code signing identities.
 
 workflows:
   ios-dev:
@@ -17,9 +20,6 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.DES.DESUserApp
       vars:
         BUNDLE_ID: com.DES.DESUserApp
         WIDGET_BUNDLE_ID: com.DES.DESUserApp.widget
@@ -79,14 +79,16 @@ workflows:
       - name: Fetch signing files for app + Live Activity widget
         script: |
           set -euo pipefail
-          # Credentials come from integrations.app_store_connect (des_asc_api)
-          # + ios_signing (CERTIFICATE_PRIVATE_KEY).
+          : "${CERTIFICATE_PRIVATE_KEY:?Set CERTIFICATE_PRIVATE_KEY in Codemagic environment variables}"
+          # ASC credentials come from integrations.app_store_connect (des_asc_api).
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create
+            --create \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
           app-store-connect fetch-signing-files "$WIDGET_BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create
+            --create \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
 
       - name: Add certificates to keychain
         script: keychain add-certificates
