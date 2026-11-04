@@ -45,7 +45,6 @@ class OrdersCubit extends Cubit<OrdersState> {
   String? _currentFilter;
   DateTime? _lastFetchTime;
   static const int _ordersPerPage = 20;
-  static const Duration _cacheValidDuration = Duration(minutes: 5);
 
   // ✅ Getters
   bool get hasMore => _hasMore;
@@ -170,11 +169,14 @@ class OrdersCubit extends Cubit<OrdersState> {
 
   /// ✅ Get Orders - Enhanced with Pagination
   Future<void> getOrders({
-    bool forceRefresh = false,
+    bool forceRefresh = true,
     String? status,
   }) async {
-    // Check cache validity
-    if (!forceRefresh && _isCacheValid() && status == _currentFilter) {
+    // Default: always refetch so status/admin changes appear without reinstall.
+    if (!forceRefresh &&
+        status == _currentFilter &&
+        allOrders.isNotEmpty &&
+        !isLoadingData) {
       return;
     }
 
@@ -422,11 +424,6 @@ class OrdersCubit extends Cubit<OrdersState> {
   }
 
   /// ✅ Check Cache Validity
-  bool _isCacheValid() {
-    if (_lastFetchTime == null || allOrders.isEmpty) return false;
-    return DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration;
-  }
-
   /// ✅ Clear Cache
   void clearCache() {
     allOrders = [];

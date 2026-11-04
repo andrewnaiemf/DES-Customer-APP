@@ -97,7 +97,7 @@ class _OrdersScreenState extends State<OrdersScreen>
 
   // ✅ الحفاظ على حالة الشاشة عند التنقل
   @override
-  bool get wantKeepAlive => true;
+  bool get wantKeepAlive => false;
 
   late final AnimationController _animationController;
   late final Animation<double> _fadeAnimation;

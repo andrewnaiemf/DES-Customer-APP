@@ -17,7 +17,6 @@ class LayoutCubit extends Cubit<LayoutState> {
   int bottomNavBarIndex = 0;
 
   void changeScreen(int index) {
-    if (bottomNavBarIndex == index) return; // ✅ تجنب إعادة البناء إذا نفس الشاشة
     bottomNavBarIndex = index;
     emit(ChangeScreenState());
   }

@@ -16,6 +16,13 @@ class OffersCubit extends Cubit<OffersState> {
   List<OfferData> offersList=[];
   int totalOffers=0;
   static OffersCubit get(BuildContext context) => BlocProvider.of(context);
+
+  void clearCache() {
+    offersList = [];
+    totalOffers = 0;
+    emit(OffersInitial());
+  }
+
   OffersModel? getOffers() {
     try {
       emit(OffersLoading());

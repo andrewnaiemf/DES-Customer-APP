@@ -13,7 +13,6 @@ class ReceiptCubit extends Cubit<ReceiptState> {
   static ReceiptCubit get(BuildContext context) => BlocProvider.of(context);
 
   static const int _receiptsPerPage = 20;
-  static const Duration _cacheValidDuration = Duration(minutes: 5);
 
   bool isLoadingData = false;
   List<ReceiptModel> allReceipt = [];
@@ -26,13 +25,14 @@ class ReceiptCubit extends Cubit<ReceiptState> {
   Timer? _searchDebounce;
 
   Future<void> getReceipts({
-    bool forceRefresh = false,
+    bool forceRefresh = true,
     String? status,
   }) async {
+    // Default: always refetch so new receipts appear without reinstall.
     if (!forceRefresh &&
-        _isCacheValid() &&
         status == _currentFilter &&
-        allReceipt.isNotEmpty) {
+        allReceipt.isNotEmpty &&
+        !isLoadingData) {
       return;
     }
 
@@ -204,11 +204,6 @@ class ReceiptCubit extends Cubit<ReceiptState> {
         lastUpdated: DateTime.now(),
       ));
     }
-  }
-
-  bool _isCacheValid() {
-    if (_lastFetchTime == null) return false;
-    return DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration;
   }
 
   void clearCache() {

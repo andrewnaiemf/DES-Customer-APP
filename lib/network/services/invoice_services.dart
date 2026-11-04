@@ -7,7 +7,6 @@ import 'package:dio/dio.dart';
 
 class InVoiceServices {
   static String endPoint = EndPoints.invoices;
-  static List<InVoiceModel> data = [];
   
   /// ✅ Get Invoices with Pagination Support
   static Future<List<InVoiceModel>> getData({
@@ -16,7 +15,6 @@ class InVoiceServices {
     String? status,
     String? search,
   }) async {
-    data.clear();
     try {
       Map<String, dynamic> queryParams = {};
       
@@ -39,27 +37,27 @@ class InVoiceServices {
         if (responseData is Map && responseData.containsKey('data')) {
           invoicesJson = responseData['data'];
           log('📊 Invoice Pagination Info: Page ${responseData['current_page']}/${responseData['last_page']}, Total: ${responseData['total']}');
-          // log('📊 Token ${responseData['current_page']}/${responseData['last_page']}, Total: ${responseData['total']}');
         } else if (responseData is List) {
           invoicesJson = responseData;
         } else {
           log('⚠️ Unknown response format');
-          return data;
+          return <InVoiceModel>[];
         }
         
+        final List<InVoiceModel> items = [];
         for (var element in invoicesJson) {
-          data.add(InVoiceModel.fromJson(element));
+          items.add(InVoiceModel.fromJson(element));
         }
         
-        log('✅ Loaded ${data.length} invoices');
-        return data;
+        log('✅ Loaded ${items.length} invoices');
+        return items;
       } else {
         log('Unable To Get $endPoint');
-        return data;
+        throw Exception('Unable to get invoices (${result.statusCode})');
       }
     } catch (e) {
       log('❌ Error in getData: $e');
-      return data;
+      rethrow;
     }
   }
   

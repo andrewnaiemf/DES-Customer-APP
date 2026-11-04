@@ -9,8 +9,6 @@ import 'package:dio/dio.dart';
 
 class OrdersServices {
   static String endPoint = EndPoints.orders;
-
-  static List<OrderModel> data = [];
   
   /// ✅ Get Orders with Pagination Support
   static Future<List<OrderModel>> getData({
@@ -19,7 +17,6 @@ class OrdersServices {
     String? status,
     String? search,
   }) async {
-    data.clear();
     try {
       // ✅ Build query parameters
       Map<String, dynamic> queryParams = {};
@@ -65,22 +62,23 @@ class OrdersServices {
           ordersJson = responseData;
         } else {
           log('⚠️ Unknown response format');
-          return data;
+          return <OrderModel>[];
         }
         
+        final List<OrderModel> items = [];
         for (var element in ordersJson) {
-          data.add(OrderModel.fromJson(element));
+          items.add(OrderModel.fromJson(element));
         }
         
-        log('✅ Loaded ${data.length} orders');
-        return data;
+        log('✅ Loaded ${items.length} orders');
+        return items;
       } else {
         log('Unable To Get $endPoint');
-        return data;
+        throw Exception('Unable to get orders (${result.statusCode})');
       }
     } catch (e) {
       log('❌ Error in getData: $e');
-      return data;
+      rethrow;
     }
   }
   
@@ -120,27 +118,7 @@ class OrdersServices {
 
   /// ✅ OLD METHOD - Kept for backward compatibility
   static Future<List<OrderModel>> getData_OLD() async {
-    data.clear();
-    try {
-      // ✅ تقليل عدد الطلبات لـ 100 بدل 1000 (أسرع 10x)
-      DioHelper.dio.options.headers.addAll({"per-page": 100});
-      var result = await DioHelper.get(path: endPoint);
-      DioHelper.dio.options.headers.remove('per-page');
-
-      if (result.statusCode == 200) {
-        log('Get $endPoint Success');
-        for (var element in result.data['data']['data']) {
-          data.add(OrderModel.fromJson(element));
-        }
-        return data;
-      } else {
-        log('Unable To Get $endPoint');
-        return data;
-      }
-    } catch (e) {
-      log('$e');
-      return data;
-    }
+    return getData(page: 1, perPage: 100);
   }
 
   static Future<Response?> addData(Map<String, dynamic> payload) async {

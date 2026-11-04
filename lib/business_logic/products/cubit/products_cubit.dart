@@ -73,15 +73,34 @@ class ProductsCubit extends Cubit<ProductsState> {
 
   List<ProductModel> allProducts = [];
   DateTime? _lastFetchTime;
-  static const Duration _cacheValidDuration = Duration(minutes: 10);
+  int? _cachedForUserId;
   static const int _perPage = 20;
   int _currentPage = 1;
   bool hasMore = true;
   bool isLoadingMore = false;
 
-  Future<void> getProducts({bool forceRefresh = false}) async {
-    if (!forceRefresh && allProducts.isNotEmpty && _lastFetchTime != null &&
-        DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration) {
+  /// Drop in-memory catalog so the next customer never sees the previous one's products.
+  void clearCache() {
+    allProducts = [];
+    _lastFetchTime = null;
+    _cachedForUserId = null;
+    _currentPage = 1;
+    hasMore = true;
+    isLoadingMore = false;
+    isLoadingData = false;
+    totalPrice = 0.0;
+    totalTax = 0.0;
+    discount = 0.0;
+    points = 0.0;
+    SelectedProductsModel.selectedProducts.clear();
+    emit(ProductsInitial());
+  }
+
+  Future<void> getProducts({bool forceRefresh = true, int? forUserId}) async {
+    if (isLoadingData) return;
+    // Always hit the network by default so dashboard edits show without reinstall.
+    // Callers can pass forceRefresh: false only to reuse an in-flight list briefly.
+    if (!forceRefresh && allProducts.isNotEmpty) {
       return;
     }
     try {
@@ -91,6 +110,7 @@ class ProductsCubit extends Cubit<ProductsState> {
       allProducts = await ProductsServices.getData(page: 1, perPage: _perPage);
       hasMore = allProducts.length >= _perPage;
       _lastFetchTime = DateTime.now();
+      _cachedForUserId = forUserId;
       isLoadingData = false;
       emit(ProductsGetSuccess());
     } catch (e) {

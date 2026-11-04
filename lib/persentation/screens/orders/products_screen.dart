@@ -1,5 +1,6 @@
 import 'package:app/core/responsive/responsive.dart';
 import 'package:app/business_logic/products/cubit/products_cubit.dart';
+import 'package:app/business_logic/profile/cubit/profile_cubit.dart';
 import 'package:app/data/constants/api_constants.dart';
 import 'package:app/data/constants/assets.dart';
 import 'package:app/functions/functions.dart';
@@ -183,9 +184,13 @@ class _ProductsScreenState extends State<ProductsScreen>
   }
 
   void _initData() {
-    if (ProductsCubit.get(context).allProducts.isEmpty) {
-      ProductsCubit.get(context).getProducts();
-    }
+    // Always refetch for the current session — stale in-memory lists from
+    // another customer / failed request must not stick on this screen.
+    final userId = ProfileCubit.get(context).userModel?.id;
+    ProductsCubit.get(context).getProducts(
+      forceRefresh: true,
+      forUserId: userId,
+    );
   }
 
   void _setupAnimations() {
@@ -279,7 +284,11 @@ class _ProductsScreenState extends State<ProductsScreen>
 
   Future<void> _refreshProducts() async {
     HapticFeedback.mediumImpact();
-    await ProductsCubit.get(context).getProducts();
+    final userId = ProfileCubit.get(context).userModel?.id;
+    await ProductsCubit.get(context).getProducts(
+      forceRefresh: true,
+      forUserId: userId,
+    );
   }
 
   @override

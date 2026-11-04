@@ -77,7 +77,7 @@ class _LayoutScreenState extends State<LayoutScreen> with TickerProviderStateMix
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final profile = ProfileCubit.get(context);
-      profile.getProfile(forceRefresh: profile.userModel == null);
+      profile.getProfile(forceRefresh: true);
       DeepLinkService.instance.consumePending(context);
     });
 

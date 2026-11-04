@@ -32,8 +32,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   bool isLoadingChangePassword = false;
 
   UserModel? userModel;
-  DateTime? _lastFetchTime; // ✅ Cache timer
-  static const Duration _cacheValidDuration = Duration(minutes: 5);
+  DateTime? _lastFetchTime;
 
   void setUser(UserModel user) {
     userModel = user;
@@ -42,10 +41,16 @@ class ProfileCubit extends Cubit<ProfileState> {
     emit(GetProfileSuccess());
   }
 
-  Future<void> getProfile({bool forceRefresh = false}) async {
-    // ✅ تجنب إعادة تحميل البيانات إذا الكاش صالح
-    if (!forceRefresh && userModel != null && _lastFetchTime != null &&
-        DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration) {
+  void clearCache() {
+    userModel = null;
+    _lastFetchTime = null;
+    isLoadingProfile = false;
+    emit(ProfileInitial());
+  }
+
+  Future<void> getProfile({bool forceRefresh = true}) async {
+    // Default: always refetch profile so balance/points stay current.
+    if (!forceRefresh && userModel != null && !isLoadingProfile) {
       return;
     }
     isLoadingProfile = true;
@@ -75,24 +80,44 @@ class ProfileCubit extends Cubit<ProfileState> {
       Response? response = await ProfileServices.updatePassword(
         phone: userModel!.phoneNumber,
         password: password,
+        loggedIn: true,
       );
 
       if (response?.statusCode == 200) {
         // ignore: use_build_context_synchronously
-        showMessage(context: context, message: '${response?.data['msg']}', color: Colors.green);
+        showMessage(
+          context: context,
+          message: '${response?.data['msg'] ?? response?.data['message'] ?? 'Password updated'}',
+          color: Colors.green,
+        );
 
         // ignore: use_build_context_synchronously
         await getProfile();
 
         // ignore: use_build_context_synchronously
         MyNavigator.back(context);
+        isLoadingChangePassword = false;
+        emit(ChangePasswordSuccess());
+      } else {
+        final msg = response?.data is Map
+            ? (response?.data['msg'] ??
+                response?.data['message'] ??
+                'Failed to change password')
+            : 'Failed to change password';
+        // ignore: use_build_context_synchronously
+        showMessage(context: context, message: '$msg', color: Colors.red);
+        isLoadingChangePassword = false;
+        emit(ChangePasswordError());
       }
-
-      isLoadingChangePassword = false;
-      emit(ChangePasswordSuccess());
     } catch (e) {
       isLoadingChangePassword = false;
       log(e.toString());
+      // ignore: use_build_context_synchronously
+      showMessage(
+        context: context,
+        message: 'Failed to change password',
+        color: Colors.red,
+      );
       emit(ChangePasswordError());
     }
   }

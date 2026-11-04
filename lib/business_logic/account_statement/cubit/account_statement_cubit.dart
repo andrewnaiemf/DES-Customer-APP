@@ -22,6 +22,14 @@ class AccountStatementCubit extends Cubit<AccountStatementState> {
   static AccountStatementCubit get(BuildContext context) => BlocProvider.of(context);
   BrancheModel? selectedBranch;
   bool isLoadingAction = false;
+  List<AccountStatementData> allAccountStatements2 = [];
+
+  void clearCache() {
+    selectedBranch = null;
+    isLoadingAction = false;
+    allAccountStatements2 = [];
+    emit(AccountStatementInitial());
+  }
 
   void selectBranch(BrancheModel brancheModel) {
     selectedBranch = brancheModel;
@@ -63,7 +71,6 @@ class AccountStatementCubit extends Cubit<AccountStatementState> {
 
 
   AccountStatementServices accountStatementServices =   AccountStatementServices();
-  List<AccountStatementData> allAccountStatements2 = [];
   Future<void> getAccountStatementServices({
     required BuildContext context,
     required DateTime fromDateTime,

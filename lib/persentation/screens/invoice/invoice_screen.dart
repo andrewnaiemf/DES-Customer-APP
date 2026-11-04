@@ -64,8 +64,8 @@ class _InVoiceScreenState extends State<InVoiceScreen>
     // Setup scroll listener for pagination
     _scrollController.addListener(_onScroll);
     
-    // Load invoices with pagination
-    InVoiceCubit.get(context).getInvoices();
+    // Always refetch for current session (avoid stale empty/wrong-customer cache)
+    InVoiceCubit.get(context).getInvoices(forceRefresh: true);
 
     _animationController = AnimationController(
       vsync: this,

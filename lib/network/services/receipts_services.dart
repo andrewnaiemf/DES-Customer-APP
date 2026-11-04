@@ -6,8 +6,6 @@ import 'package:app/network/dio_helper.dart';
 
 class ReceiptsServices {
   static String endPoint = EndPoints.receipts;
-
-  static List<ReceiptModel> data = [];
   
   /// Get receipts with optional pagination, filtering, and search
   /// - [page]: The page number (default: null = all receipts)
@@ -20,7 +18,6 @@ class ReceiptsServices {
     String? status,
     String? search,
   }) async {
-    data.clear();
     try {
       // Build query parameters
       Map<String, dynamic> queryParams = {};
@@ -62,20 +59,21 @@ class ReceiptsServices {
           receiptsData = result.data;
         }
 
-        for (var element in receiptsData) {
-          data.add(ReceiptModel.fromJson(element));
+        final List<ReceiptModel> items = [];
+        if (receiptsData is List) {
+          for (var element in receiptsData) {
+            items.add(ReceiptModel.fromJson(element));
+          }
         }
-        log(result.data.toString());
-        return data;
+        return items;
       } else {
         log('Unable To Get $endPoint');
         log(result.data.toString());
-
-        return data;
+        throw Exception('Unable to get receipts (${result.statusCode})');
       }
     } catch (e) {
       log('Error in ReceiptsServices.getData: $e');
-      return data;
+      rethrow;
     }
   }
 

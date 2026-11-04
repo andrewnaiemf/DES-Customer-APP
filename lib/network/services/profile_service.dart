@@ -128,25 +128,49 @@ class ProfileServices {
     }
   }
 
+  /// [loggedIn] true = profile change-password (JWT). false = forgot-password after OTP.
   static Future<Response?> updatePassword({
     required String phone,
     required String password,
+    bool loggedIn = false,
   }) async {
     try {
-      print("phone updatePassword $phone");
-      var result = await DioHelper.post(
-        path: EndPoints.forgetPassword,
-        data: {
-          "phone_number": phone,
-          "password": password,
-          "password_confirmation": password,
-        },
-      );
-      if (result.statusCode == 200) {
-        log('Update Profile Success');
+      print("phone updatePassword $phone loggedIn=$loggedIn");
+      late Response result;
+      if (loggedIn) {
+        result = await DioHelper.post(
+          path: EndPoints.changePassword,
+          data: {
+            "password": password,
+            "password_confirmation": password,
+          },
+        );
+        // Older backends: forget-password + Bearer token skips OTP.
+        if (result.statusCode == 404 || result.statusCode == 405) {
+          result = await DioHelper.post(
+            path: EndPoints.forgetPassword,
+            data: {
+              "phone_number": phone,
+              "password": password,
+              "password_confirmation": password,
+            },
+          );
+        }
       } else {
-        log('${result.data['data']}');
-        log('Unable To Update Profile');
+        result = await DioHelper.post(
+          path: EndPoints.forgetPassword,
+          data: {
+            "phone_number": phone,
+            "password": password,
+            "password_confirmation": password,
+          },
+        );
+      }
+      if (result.statusCode == 200) {
+        log('Update Password Success');
+      } else {
+        log('${result.data}');
+        log('Unable To Update Password');
       }
       return result;
     } catch (e) {

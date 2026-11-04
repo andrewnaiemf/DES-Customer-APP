@@ -1,21 +1,31 @@
 import 'dart:developer';
 
+import 'package:app/business_logic/OffersCubit/offers_cubit.dart';
+import 'package:app/business_logic/account_statement/cubit/account_statement_cubit.dart';
+import 'package:app/business_logic/invoce/cubit/invoice_cubit.dart';
+import 'package:app/business_logic/orders/cubit/orders_cubit.dart';
+import 'package:app/business_logic/products/cubit/products_cubit.dart';
+import 'package:app/business_logic/profile/cubit/profile_cubit.dart';
+import 'package:app/business_logic/receipt/cubit/receipt_cubit.dart';
+import 'package:app/core/services/biometric_service.dart';
+import 'package:app/core/services/fcm_subscription_helper.dart';
 import 'package:app/data/constants/api_constants.dart';
 import 'package:app/functions/functions.dart';
 import 'package:app/helpers/cache_helper.dart';
 import 'package:app/helpers/my_navigation.dart';
+import 'package:app/models/selected_products/selected_products.dart';
 import 'package:app/models/user/user_model.dart';
 import 'package:app/network/dio_helper.dart';
 import 'package:app/persentation/screens/auth/login_screen.dart';
 import 'package:app/persentation/screens/layout/layout_screen.dart';
+import 'package:app/persentation/screens/offers/offers_details.dart';
+import 'package:app/persentation/screens/orders/order_details_screen.dart';
 import 'package:app/theme/colors.dart';
-import 'package:app/core/services/biometric_service.dart';
 import 'package:bloc/bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:app/core/services/fcm_subscription_helper.dart';
 
 part 'auth_state.dart';
 
@@ -25,6 +35,35 @@ class AuthCubit extends Cubit<AuthState> {
 
   bool isLoadingLogin = false;
   bool isLoadingSignOut = false;
+
+  /// Cubits live for the whole app process — clear them on login/logout
+  /// so customer B never sees customer A's products/orders/etc.
+  void _clearSessionCaches(BuildContext context) {
+    try {
+      ProductsCubit.get(context).clearCache();
+    } catch (_) {}
+    try {
+      OrdersCubit.get(context).clearCache();
+    } catch (_) {}
+    try {
+      InVoiceCubit.get(context).clearCache();
+    } catch (_) {}
+    try {
+      ReceiptCubit.get(context).clearCache();
+    } catch (_) {}
+    try {
+      OffersCubit.get(context).clearCache();
+    } catch (_) {}
+    try {
+      ProfileCubit.get(context).clearCache();
+    } catch (_) {}
+    try {
+      AccountStatementCubit.get(context).clearCache();
+    } catch (_) {}
+    SelectedProductsModel.selectedProducts.clear();
+    OrderDetailsScreen.currentList.clear();
+    OffersDetailsScreen.currentList.clear();
+  }
 
   Future<void> login({
     required BuildContext context,
@@ -70,6 +109,9 @@ class AuthCubit extends Cubit<AuthState> {
 
         DioHelper.init();
         if (context.mounted) {
+          // Drop previous customer's in-memory data before entering the app shell.
+          _clearSessionCaches(context);
+          ProfileCubit.get(context).setUser(userModel);
           showMessage(
             context: context,
             message: response.data["msg"],
@@ -102,6 +144,7 @@ class AuthCubit extends Cubit<AuthState> {
       emit(LoginError());
     }
   }
+
   void signOut(BuildContext context) async {
     isLoadingSignOut = true;
     emit(SignoutState());
@@ -110,6 +153,10 @@ class AuthCubit extends Cubit<AuthState> {
     // فقط ننظف الجلسة الحالية ووقت الخلفية، لكن لا نحذف حالة التفعيل
     BiometricService.instance.resetSessionAuthentication();
     await BiometricService.instance.clearBackgroundTime();
+
+    if (context.mounted) {
+      _clearSessionCaches(context);
+    }
 
     // امسح التوكن بس من الكاش
     await CacheHelper.removeKey(key: "access_token");

@@ -52,6 +52,7 @@ class DioHelper {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) {
+    _syncAuthHeader();
     _debugLog('🔷 DioHelper POST: ${dio.options.baseUrl}$path');
     _debugLog('🔷 DioHelper Token: ${CacheHelper.getString(key: "access_token")}');
 
@@ -98,12 +99,23 @@ class DioHelper {
     );
   }
 
+  static void _syncAuthHeader() {
+    final token = CacheHelper.getString(key: "access_token");
+    if (token == null || token.isEmpty) {
+      dio.options.headers.remove('Authorization');
+    } else {
+      dio.options.headers['Authorization'] = 'Bearer $token';
+    }
+    dio.options.headers['locale'] = CacheHelper.getString(key: "lang") ?? "ar";
+  }
+
   static Future<Response> get({
     required String path,
     Object? data,
     Map<String, dynamic>? queryParameters,
   Options? options
   }) async {
+    _syncAuthHeader();
     _debugLog('🔷 DioHelper GET: ${dio.options.baseUrl}$path');
     _debugLog('🔷 DioHelper Token: ${CacheHelper.getString(key: "access_token")}');
 

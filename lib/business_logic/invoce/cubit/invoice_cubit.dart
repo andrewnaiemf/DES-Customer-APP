@@ -13,7 +13,6 @@ class InVoiceCubit extends Cubit<InVoiceState> {
   static InVoiceCubit get(BuildContext context) => BlocProvider.of(context);
 
   static const int _invoicesPerPage = 20;
-  static const Duration _cacheValidDuration = Duration(minutes: 5);
 
   bool isLoadingData = false;
   List<InVoiceModel> allInVoice = [];
@@ -35,15 +34,17 @@ class InVoiceCubit extends Cubit<InVoiceState> {
   Timer? _searchDebounce;
 
   Future<void> getInvoices({
-    bool forceRefresh = false,
+    bool forceRefresh = true,
     String? status,
   }) async {
+    // Default: always refetch so admin/dashboard changes appear without reinstall.
     if (!forceRefresh &&
-        _isCacheValid() &&
         status == _currentFilter &&
-        allInVoice.isNotEmpty) {
+        allInVoice.isNotEmpty &&
+        !isLoadingData) {
       return;
     }
+    if (isLoadingData && forceRefresh == false) return;
 
     _currentFilter = status;
     _currentPage = 1;
@@ -242,11 +243,6 @@ class InVoiceCubit extends Cubit<InVoiceState> {
       'partial_return':
           partialReturn >= 0 ? partialReturn : (statusCounts['partial_return'] ?? 0),
     };
-  }
-
-  bool _isCacheValid() {
-    if (_lastFetchTime == null) return false;
-    return DateTime.now().difference(_lastFetchTime!) < _cacheValidDuration;
   }
 
   void clearCache() {

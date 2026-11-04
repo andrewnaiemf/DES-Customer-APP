@@ -1,4 +1,10 @@
+import 'package:app/business_logic/OffersCubit/offers_cubit.dart';
+import 'package:app/business_logic/Statistic_cubit/statistic_cubit.dart';
+import 'package:app/business_logic/invoce/cubit/invoice_cubit.dart';
 import 'package:app/business_logic/layout/cubit/layout_cubit.dart';
+import 'package:app/business_logic/orders/cubit/orders_cubit.dart';
+import 'package:app/business_logic/profile/cubit/profile_cubit.dart';
+import 'package:app/business_logic/receipt/cubit/receipt_cubit.dart';
 import 'package:app/business_logic/translation/cubit/translation_cubit.dart';
 import 'package:app/core/responsive/responsive.dart';
 import 'package:app/data/constants/assets.dart';
@@ -123,12 +129,36 @@ class BottomNavBar extends StatelessWidget {
               onItemTapped: (index) {
                 HapticFeedback.lightImpact();
                 cubit.changeScreen(index);
+                _refreshTabData(context, index);
               },
             );
           },
         );
       },
     );
+  }
+
+  /// Keep tab data fresh without requiring app reinstall.
+  void _refreshTabData(BuildContext context, int index) {
+    try {
+      switch (index) {
+        case 0:
+          context.read<ProfileCubit>().getProfile(forceRefresh: true);
+          context.read<OffersCubit>().getOffers();
+          context.read<StatisticCubit>().getStatistic(silent: true);
+          break;
+        case 1:
+          context.read<OrdersCubit>().getOrders(forceRefresh: true);
+          break;
+        case 2:
+          context.read<InVoiceCubit>().getInvoices(forceRefresh: true);
+          context.read<ReceiptCubit>().getReceipts(forceRefresh: true);
+          break;
+        case 4:
+          context.read<ProfileCubit>().getProfile(forceRefresh: true);
+          break;
+      }
+    } catch (_) {}
   }
 }
 
