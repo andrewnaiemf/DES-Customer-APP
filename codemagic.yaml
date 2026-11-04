@@ -1,9 +1,8 @@
 # DES Customer App — iOS DEV (TestFlight + IPA)
 # workflowId: ios-dev
 #
-# Signing credentials are injected per-build (Codemagic API environment.variables):
-#   APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_ISSUER_ID,
-#   APP_STORE_CONNECT_PRIVATE_KEY, CERTIFICATE_PRIVATE_KEY
+# Requires Codemagic Team → Integrations → App Store Connect API key
+# named exactly: des_asc_api
 
 workflows:
   ios-dev:
@@ -11,10 +10,18 @@ workflows:
     max_build_duration: 120
     instance_type: mac_mini_m2
 
+    integrations:
+      app_store_connect: des_asc_api
+
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier:
+          - com.DES.DESUserApp
+          - com.DES.DESUserApp.widget
       vars:
         BUNDLE_ID: com.DES.DESUserApp
         WIDGET_BUNDLE_ID: com.DES.DESUserApp.widget
@@ -74,28 +81,14 @@ workflows:
       - name: Fetch signing files for app + Live Activity widget
         script: |
           set -euo pipefail
-          : "${APP_STORE_CONNECT_KEY_IDENTIFIER:?Missing APP_STORE_CONNECT_KEY_IDENTIFIER}"
-          : "${APP_STORE_CONNECT_ISSUER_ID:?Missing APP_STORE_CONNECT_ISSUER_ID}"
-          : "${APP_STORE_CONNECT_PRIVATE_KEY:?Missing APP_STORE_CONNECT_PRIVATE_KEY}"
-          : "${CERTIFICATE_PRIVATE_KEY:?Missing CERTIFICATE_PRIVATE_KEY}"
-
-          echo "Using ASC key: $APP_STORE_CONNECT_KEY_IDENTIFIER"
-
-          ASC_ARGS=(
-            --key-id "$APP_STORE_CONNECT_KEY_IDENTIFIER"
-            --issuer-id "$APP_STORE_CONNECT_ISSUER_ID"
-            --private-key @env:APP_STORE_CONNECT_PRIVATE_KEY
-            --certificate-key @env:CERTIFICATE_PRIVATE_KEY
-          )
-
+          # Credentials come from integrations.app_store_connect (des_asc_api)
+          # + ios_signing (CERTIFICATE_PRIVATE_KEY).
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create \
-            "${ASC_ARGS[@]}"
+            --create
           app-store-connect fetch-signing-files "$WIDGET_BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create \
-            "${ASC_ARGS[@]}"
+            --create
 
       - name: Add certificates to keychain
         script: keychain add-certificates
@@ -134,8 +127,6 @@ workflows:
           success: true
           failure: true
       app_store_connect:
-        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
-        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
-        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        auth: integration
         submit_to_testflight: true
         submit_to_app_store: false
