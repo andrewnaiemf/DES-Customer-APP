@@ -9,6 +9,9 @@ import 'package:dio/dio.dart';
 
 class OrdersServices {
   static String endPoint = EndPoints.orders;
+
+  /// Last successful list from [getData] — used by home tracking UI.
+  static List<OrderModel> data = [];
   
   /// ✅ Get Orders with Pagination Support
   static Future<List<OrderModel>> getData({
@@ -69,7 +72,8 @@ class OrdersServices {
         for (var element in ordersJson) {
           items.add(OrderModel.fromJson(element));
         }
-        
+
+        data = items;
         log('✅ Loaded ${items.length} orders');
         return items;
       } else {

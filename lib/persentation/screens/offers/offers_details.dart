@@ -78,6 +78,9 @@ class OffersDetailsScreen extends StatefulWidget {
   final OfferData offerData;
   final bool? withEdit;
 
+  /// Cleared on login/logout so carts never leak across customers.
+  static List<SelectedProductsModel> currentList = [];
+
   @override
   State<OffersDetailsScreen> createState() => _OffersDetailsScreenState();
 }
@@ -86,7 +89,6 @@ class _OffersDetailsScreenState extends State<OffersDetailsScreen>
     with TickerProviderStateMixin {
 
   // ── State ──────────────────────────────────────────────────────────
-  static List<SelectedProductsModel> currentList = [];
   List<ProductModel>? searchedProducts;
   final TextEditingController _searchCtrl    = TextEditingController();
   final TextEditingController _locationCtrl  = TextEditingController();
@@ -111,7 +113,7 @@ class _OffersDetailsScreenState extends State<OffersDetailsScreen>
   void initState() {
     super.initState();
     ProductsCubit.get(context).getProducts();
-    currentList = [];
+    OffersDetailsScreen.currentList = [];
 
     _fadeCtrl = AnimationController(
       vsync: this,
@@ -1229,7 +1231,7 @@ class _HairDivider extends StatelessWidget {
 // class _OffersDetailsScreenState extends State<OffersDetailsScreen>
 //     with TickerProviderStateMixin {
 //   bool isEditProduct = false;
-//   static List<SelectedProductsModel> currentList = [];
+//   static List<SelectedProductsModel> OffersDetailsScreen.currentList = [];
 //   List<ProductModel>? searchedProducts;
 //   TextEditingController searchController = TextEditingController();
 //
@@ -1286,7 +1288,7 @@ class _HairDivider extends StatelessWidget {
 //   void initState() {
 //     super.initState();
 //     ProductsCubit.get(context).getProducts();
-//     currentList = [];
+//     OffersDetailsScreen.currentList = [];
 //     // fillData();
 //
 //     _animationController = AnimationController(
@@ -1412,7 +1414,7 @@ class _HairDivider extends StatelessWidget {
 //
 //   // void fillData() async {
 //   //   for (int i = 0; i < widget.currentOffer.orderItems!.length; i++) {
-//   //     currentList.add(SelectedProductsModel(
+//   //     OffersDetailsScreen.currentList.add(SelectedProductsModel(
 //   //       productModel: widget.currentOffer.orderItems![i].product,
 //   //       qty: double.parse(
 //   //           "${widget.currentOffer.orderItems![i].quantity.trim()}")
@@ -2717,7 +2719,7 @@ class _HairDivider extends StatelessWidget {
 //           padding: EdgeInsets.zero,
 //           shrinkWrap: true,
 //           physics: const NeverScrollableScrollPhysics(),
-//           itemCount: currentList.length,
+//           itemCount: OffersDetailsScreen.currentList.length,
 //           separatorBuilder: (_, __) =>
 //               SizedBox(height: ResponsiveUtils.spacing(context, 16)),
 //           itemBuilder: (context, index) => _buildEditableProductCard(index),
@@ -2735,7 +2737,7 @@ class _HairDivider extends StatelessWidget {
 //   }
 //
 //   Widget _buildEditableProductCard(int index) {
-//     final product = currentList[index];
+//     final product = OffersDetailsScreen.currentList[index];
 //     return Container(
 //       padding: EdgeInsets.all(ResponsiveUtils.spacing(context, 16)),
 //       decoration: BoxDecoration(
@@ -2811,7 +2813,7 @@ class _HairDivider extends StatelessWidget {
 //               GestureDetector(
 //                 onTap: () {
 //                   HapticFeedback.lightImpact();
-//                   setState(() => currentList.removeAt(index));
+//                   setState(() => OffersDetailsScreen.currentList.removeAt(index));
 //                 },
 //                 child: Container(
 //                   padding: EdgeInsets.all(ResponsiveUtils.spacing(context, 8)),
@@ -2934,11 +2936,11 @@ class _HairDivider extends StatelessWidget {
 //             icon: Icons.add_rounded,
 //             onTap: () {
 //               HapticFeedback.selectionClick();
-//               setState(() => currentList[index].qty += 1);
+//               setState(() => OffersDetailsScreen.currentList[index].qty += 1);
 //             },
 //           ),
 //           Text(
-//             '${currentList[index].qty}',
+//             '${OffersDetailsScreen.currentList[index].qty}',
 //             style: TextStyle(
 //               fontSize: ResponsiveUtils.font(context, 18),
 //               fontWeight: FontWeight.bold,
@@ -2949,10 +2951,10 @@ class _HairDivider extends StatelessWidget {
 //             icon: Icons.remove_rounded,
 //             onTap: () {
 //               HapticFeedback.selectionClick();
-//               if (currentList[index].qty > 1) {
-//                 setState(() => currentList[index].qty -= 1);
+//               if (OffersDetailsScreen.currentList[index].qty > 1) {
+//                 setState(() => OffersDetailsScreen.currentList[index].qty -= 1);
 //               } else {
-//                 setState(() => currentList.removeAt(index));
+//                 setState(() => OffersDetailsScreen.currentList.removeAt(index));
 //               }
 //             },
 //             isDecrease: true,
@@ -3189,14 +3191,14 @@ class _HairDivider extends StatelessWidget {
 //
 //   Widget _buildSelectableProductCard(ProductModel product) {
 //     final isAlreadyAdded =
-//     currentList.any((e) => e.productModel.id == product.id);
+//     OffersDetailsScreen.currentList.any((e) => e.productModel.id == product.id);
 //
 //     return GestureDetector(
 //       onTap: () {
 //         if (!isAlreadyAdded) {
 //           HapticFeedback.mediumImpact();
 //           setState(() {
-//             currentList.add(SelectedProductsModel(
+//             OffersDetailsScreen.currentList.add(SelectedProductsModel(
 //               productModel: product,
 //               qty: 0,
 //               price: double.parse("${product.customers!.first.pivot.price}")
@@ -3307,7 +3309,7 @@ class _HairDivider extends StatelessWidget {
 //   //       context.read<OrdersCubit>().editOrder(
 //   //         context: context,
 //   //         orderId: widget.offerData.id.toString(),
-//   //         currentList: currentList,
+//   //         OffersDetailsScreen.currentList: OffersDetailsScreen.currentList,
 //   //       );
 //   //       setState(() => isEditProduct = false);
 //   //     },

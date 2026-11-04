@@ -256,9 +256,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       try {
         print('🔄 Fetching tracking update from API for: $orderId');
 
-        await OrdersServices.getData(page: 1, perPage: 20);
+        final orders = await OrdersServices.getData(page: 1, perPage: 20);
 
-        final orderModel = OrdersServices.data.firstWhere(
+        final orderModel = orders.firstWhere(
               (order) => order.id.toString() == orderId || order.reference == orderId,
           orElse: () => throw Exception('Order not found in API response'),
         );
@@ -1719,9 +1719,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         HapticFeedback.mediumImpact();
 
         try {
-          final orders = OrdersServices.data;
-          OrderModel? orderModel;
+          var orders = OrdersServices.data;
+          if (orders.isEmpty) {
+            orders = await OrdersServices.getData(page: 1, perPage: 20);
+          }
 
+          OrderModel orderModel;
           try {
             orderModel = orders.firstWhere(
                   (order) => order.id.toString() == tracking.orderId,

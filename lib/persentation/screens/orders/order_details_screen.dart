@@ -59,6 +59,9 @@ class OrderDetailsScreen extends StatefulWidget {
   final OrderModel orderModel;
   final bool? withEdit;
 
+  /// Cleared on login/logout so carts never leak across customers.
+  static List<SelectedProductsModel> currentList = [];
+
   @override
   State<OrderDetailsScreen> createState() => _OrderDetailsScreenState();
 }
@@ -66,7 +69,6 @@ class OrderDetailsScreen extends StatefulWidget {
 class _OrderDetailsScreenState extends State<OrderDetailsScreen>
     with TickerProviderStateMixin {
   bool isEditProduct = false;
-  static List<SelectedProductsModel> currentList = [];
   List<ProductModel>? searchedProducts;
   TextEditingController searchController = TextEditingController();
 
@@ -120,7 +122,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
   void initState() {
     super.initState();
     ProductsCubit.get(context).getProducts();
-    currentList = [];
+    OrderDetailsScreen.currentList = [];
     fillData();
 
     _animationController = AnimationController(
@@ -246,7 +248,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
 
   void fillData() async {
     for (int i = 0; i < widget.orderModel.orderItems!.length; i++) {
-      currentList.add(SelectedProductsModel(
+      OrderDetailsScreen.currentList.add(SelectedProductsModel(
         productModel: widget.orderModel.orderItems![i].product,
         qty: double.parse(
             "${widget.orderModel.orderItems![i].quantity.trim()}")
@@ -1542,7 +1544,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
           padding: EdgeInsets.zero,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: currentList.length,
+          itemCount: OrderDetailsScreen.currentList.length,
           separatorBuilder: (_, __) =>
               SizedBox(height: ResponsiveUtils.spacing(context, 16)),
           itemBuilder: (context, index) => _buildEditableProductCard(index),
@@ -1560,7 +1562,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
   }
 
   Widget _buildEditableProductCard(int index) {
-    final product = currentList[index];
+    final product = OrderDetailsScreen.currentList[index];
     return Container(
       padding: EdgeInsets.all(ResponsiveUtils.spacing(context, 16)),
       decoration: BoxDecoration(
@@ -1636,7 +1638,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
               GestureDetector(
                 onTap: () {
                   HapticFeedback.lightImpact();
-                  setState(() => currentList.removeAt(index));
+                  setState(() => OrderDetailsScreen.currentList.removeAt(index));
                 },
                 child: Container(
                   padding: EdgeInsets.all(ResponsiveUtils.spacing(context, 8)),
@@ -1759,11 +1761,11 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
             icon: Icons.add_rounded,
             onTap: () {
               HapticFeedback.selectionClick();
-              setState(() => currentList[index].qty += 1);
+              setState(() => OrderDetailsScreen.currentList[index].qty += 1);
             },
           ),
           Text(
-            '${currentList[index].qty}',
+            '${OrderDetailsScreen.currentList[index].qty}',
             style: TextStyle(
               fontSize: ResponsiveUtils.font(context, 18),
               fontWeight: FontWeight.bold,
@@ -1774,10 +1776,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
             icon: Icons.remove_rounded,
             onTap: () {
               HapticFeedback.selectionClick();
-              if (currentList[index].qty > 1) {
-                setState(() => currentList[index].qty -= 1);
+              if (OrderDetailsScreen.currentList[index].qty > 1) {
+                setState(() => OrderDetailsScreen.currentList[index].qty -= 1);
               } else {
-                setState(() => currentList.removeAt(index));
+                setState(() => OrderDetailsScreen.currentList.removeAt(index));
               }
             },
             isDecrease: true,
@@ -2004,14 +2006,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
 
   Widget _buildSelectableProductCard(ProductModel product) {
     final isAlreadyAdded =
-    currentList.any((e) => e.productModel.id == product.id);
+    OrderDetailsScreen.currentList.any((e) => e.productModel.id == product.id);
 
     return GestureDetector(
       onTap: () {
         if (!isAlreadyAdded) {
           HapticFeedback.mediumImpact();
           setState(() {
-            currentList.add(SelectedProductsModel(
+            OrderDetailsScreen.currentList.add(SelectedProductsModel(
               productModel: product,
               qty: 0,
               price: double.parse("${product.customers!.first.pivot.price}")
@@ -2122,7 +2124,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen>
         context.read<OrdersCubit>().editOrder(
           context: context,
           orderId: widget.orderModel.id.toString(),
-          currentList: currentList,
+          currentList: OrderDetailsScreen.currentList,
         );
         setState(() => isEditProduct = false);
       },
