@@ -9,10 +9,10 @@ class Constants {
 class ApiConstants {
   // 🧪 DEV (TestFlight testing)
   // Server path: /var/www/html/retail_dev
-  static const baseURL = 'https://dev.destrading.online';
-  static const baseURL2 = 'https://dev.destrading.online/api/';
-  static const stoarge = 'https://dev.destrading.online/storage/';
-  static const warrantyBaseURL = 'https://dev.destrading.online';
+  // static const baseURL = 'https://dev.destrading.online';
+  // static const baseURL2 = 'https://dev.destrading.online/api/';
+  // static const stoarge = 'https://dev.destrading.online/storage/';
+  // static const warrantyBaseURL = 'https://dev.destrading.online';
 
   // 🖥️ Local backend (/var/www/html/retail) — emulator uses 10.0.2.2
   // static const baseURL = 'http://10.0.2.2:8000';
@@ -21,10 +21,10 @@ class ApiConstants {
   // static const warrantyBaseURL = 'http://10.0.2.2:8000';
 
   // 🌐 Production:
-  // static const baseURL = 'https://destrading.online';
-  // static const baseURL2 = 'https://destrading.online/api/';
-  // static const stoarge = 'https://destrading.online/storage/';
-  // static const warrantyBaseURL = 'https://destrading.online';
+  static const baseURL = 'https://destrading.online';
+  static const baseURL2 = 'https://destrading.online/api/';
+  static const stoarge = 'https://destrading.online/storage/';
+  static const warrantyBaseURL = 'https://destrading.online';
 }
 
 class EndPoints {
