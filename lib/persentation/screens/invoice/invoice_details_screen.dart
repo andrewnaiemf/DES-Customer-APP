@@ -586,7 +586,7 @@ class _InVoiceDetailsScreenState extends State<InVoiceDetailsScreen>
                   _buildQuickInfoItem(
                     icon: Icons.event_rounded,
                     label: 'Due Date'.tr(),
-                    value: invoice.dueDate ?? '-',
+                    value: _formatDate(invoice.dueDate?.toString()),
                   ),
                 ],
               ),
@@ -631,8 +631,11 @@ class _InVoiceDetailsScreenState extends State<InVoiceDetailsScreen>
   }
 
   String _formatDate(String? date) {
-    if (date == null || date.length < 9.999975) return '-';
-    return date.substring(0, 9);
+    if (date == null || date.trim().isEmpty) return '-';
+    final raw = date.trim();
+    // YYYY-MM-DD is 10 chars; substring(0, 9) was truncating day 22 → "2026-10-2".
+    final datePart = raw.length >= 10 ? raw.substring(0, 10) : raw;
+    return datePart;
   }
 
   // ═══════════════════════════════════════════════════════════════════════
