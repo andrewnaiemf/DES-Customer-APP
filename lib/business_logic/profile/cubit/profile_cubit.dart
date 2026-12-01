@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:io';
 
+import 'package:app/core/session/session_guard.dart';
 import 'package:app/functions/functions.dart';
 import 'package:app/helpers/my_navigation.dart';
 import 'package:app/models/user/user_model.dart';
@@ -56,16 +57,30 @@ class ProfileCubit extends Cubit<ProfileState> {
     isLoadingProfile = true;
     emit(GetProfileLoading());
     try {
-      final fetched = await ProfileServices.getProfile();
-      if (fetched != null) {
-        userModel = fetched;
-        _lastFetchTime = DateTime.now();
-      } else if (userModel == null) {
-        userModel = ProfileServices.loadCachedUser();
+      final result = await ProfileServices.getProfileWithStatus();
+      switch (result.outcome) {
+        case ProfileFetchOutcome.success:
+          userModel = result.user ?? userModel;
+          _lastFetchTime = DateTime.now();
+          isLoadingProfile = false;
+          emit(GetProfileSuccess());
+          break;
+        case ProfileFetchOutcome.unauthorized:
+          // Session died while the app is open (expired token / 3-month
+          // inactivity). Send the user to login instead of leaving a stale or
+          // empty profile on screen.
+          isLoadingProfile = false;
+          emit(GetProfileError());
+          await forceLogoutToLogin();
+          break;
+        case ProfileFetchOutcome.transientError:
+          // Network error / 5xx — keep whatever we already have; never log the
+          // user out on a transient failure.
+          userModel ??= result.user ?? ProfileServices.loadCachedUser();
+          isLoadingProfile = false;
+          emit(GetProfileSuccess());
+          break;
       }
-
-      isLoadingProfile = false;
-      emit(GetProfileSuccess());
     } catch (e) {
       isLoadingProfile = false;
       emit(GetProfileError());

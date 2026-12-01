@@ -16,6 +16,7 @@ import 'package:app/business_logic/orders/cubit/orders_cubit.dart';
 import 'package:app/business_logic/products/cubit/products_cubit.dart';
 import 'package:app/business_logic/profile/cubit/profile_cubit.dart';
 import 'package:app/business_logic/receipt/cubit/receipt_cubit.dart';
+import 'package:app/core/session/session_guard.dart';
 import 'package:app/business_logic/reset_password/cubit/reset_password_cubit.dart';
 import 'package:app/business_logic/translation/cubit/translation_cubit.dart';
 import 'package:app/business_logic/tracking/tracking_cubit.dart';
@@ -48,7 +49,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -65,8 +65,8 @@ import 'functions/my_navigation.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
-final GlobalKey<NavigatorState> globalNavigatorKey =
-    GlobalKey<NavigatorState>();
+// globalNavigatorKey now lives in core/session/session_guard.dart (imported
+// above) so background/API code can route to login without an import cycle.
 
 bool _isOrderTrackingMessage(Map<String, dynamic> data) {
   final screen = data['screen']?.toString().toLowerCase() ?? '';
@@ -232,7 +232,11 @@ void main() async {
           );
           break;
         case ProfileFetchOutcome.unauthorized:
-          await _clearCustomerSession();
+          // Dead/expired token (e.g. 3-month inactivity, or a stale token
+          // restored by Android auto-backup after a reinstall). Clear the
+          // session AND send the user to the login screen instead of leaving
+          // them stranded on an empty home showing N/A everywhere.
+          await forceLogoutToLogin();
           break;
         case ProfileFetchOutcome.transientError:
           break;
@@ -374,19 +378,9 @@ Future<void> _initPushNotifications() async {
   }
 }
 
-Future<void> _clearCustomerSession() async {
-  await CacheHelper.removeKey(key: 'access_token');
-  await CacheHelper.setBool(key: 'is_logged_in', value: false);
-  await CacheHelper.removeKey(key: 'last_app_activity_at');
-  await CacheHelper.removeKey(key: 'cached_user_json');
-  await CacheHelper.setBool(key: 'can_use_biometric', value: false);
-  try {
-    const storage = FlutterSecureStorage();
-    // Keep phone for convenience; drop password so biometric can't bypass OTP.
-    await storage.delete(key: 'password');
-  } catch (_) {}
-  DioHelper.init();
-}
+// Canonical session-clear lives in core/session/session_guard.dart; keep this
+// thin wrapper so the local 90-day pre-check call site stays unchanged.
+Future<void> _clearCustomerSession() => clearCustomerSession();
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key, required this.userModel, required this.isLoggedIn});
